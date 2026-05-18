@@ -1,0 +1,1144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Neo4j Agent Builder</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<script src="https://cdn.jsdelivr.net/npm/neo4j-driver@5.28.1/lib/browser/neo4j-web.min.js"></script>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Inter, sans-serif;
+  background: #f5f6f8;
+  color: #111827;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.app {
+  display: flex;
+  height: 100vh;
+}
+
+.sidebar {
+  width: 360px;
+  background: white;
+  border-right: 1px solid #d9dde3;
+  display: flex;
+  flex-direction: column;
+}
+
+.sidebar-header {
+  padding: 20px;
+  border-bottom: 1px solid #eceff3;
+}
+
+.sidebar-title {
+  font-size: 36px;
+  font-weight: 700;
+  margin-bottom: 20px;
+}
+
+.btn {
+  border: none;
+  border-radius: 8px;
+  padding: 12px 18px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-primary {
+  background: #0b6fcc;
+  color: white;
+}
+
+.btn-primary:hover {
+  background: #095da8;
+}
+
+.btn-secondary {
+  background: white;
+  border: 1px solid #cbd5e1;
+  color: #111827;
+}
+
+.btn-danger {
+  background: #dc2626;
+  color: white;
+}
+
+.agent-list {
+  padding: 12px;
+  overflow: auto;
+  flex: 1;
+}
+
+.agent-card {
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 12px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  transition: all 0.15s ease;
+}
+
+.agent-card:hover {
+  border-color: #0b6fcc;
+  transform: translateY(-1px);
+}
+
+.agent-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.agent-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: #e0f2fe;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+}
+
+.agent-name {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.agent-description {
+  font-size: 13px;
+  color: #6b7280;
+  margin-top: 4px;
+}
+
+.agent-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.icon-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: none;
+  background: #f3f4f6;
+  cursor: pointer;
+  font-size: 16px;
+}
+
+.main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.empty-state {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #6b7280;
+  font-size: 24px;
+}
+
+.chat-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.chat-header {
+  background: white;
+  border-bottom: 1px solid #e5e7eb;
+  padding: 18px 24px;
+}
+
+.chat-title {
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.chat-subtitle {
+  color: #6b7280;
+  margin-top: 6px;
+}
+
+.messages {
+  flex: 1;
+  overflow: auto;
+  padding: 24px;
+}
+
+.message {
+  margin-bottom: 24px;
+  display: flex;
+}
+
+.message.user {
+  justify-content: flex-end;
+}
+
+.bubble {
+  max-width: 70%;
+  padding: 16px;
+  border-radius: 16px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.user .bubble {
+  background: #0b6fcc;
+  color: white;
+}
+
+.assistant .bubble {
+  background: white;
+  border: 1px solid #d9dde3;
+}
+
+.chat-input {
+  padding: 24px;
+  background: white;
+  border-top: 1px solid #e5e7eb;
+}
+
+.input-row {
+  display: flex;
+  gap: 12px;
+}
+
+textarea {
+  width: 100%;
+  min-height: 120px;
+  resize: vertical;
+}
+
+input,
+textarea,
+select {
+  width: 100%;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 12px;
+  font-size: 14px;
+  font-family: Inter, sans-serif;
+}
+
+label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.form-group {
+  margin-bottom: 18px;
+}
+
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.45);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+}
+
+.modal.show {
+  display: flex;
+}
+
+.modal-content {
+  width: 900px;
+  max-height: 92vh;
+  overflow: auto;
+  background: white;
+  border-radius: 16px;
+  box-shadow: 0 30px 60px rgba(0,0,0,0.25);
+}
+
+.modal-header {
+  padding: 24px;
+  border-bottom: 1px solid #eceff3;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.modal-title {
+  font-size: 34px;
+  font-weight: 700;
+}
+
+.modal-body {
+  padding: 24px;
+}
+
+.modal-footer {
+  padding: 24px;
+  border-top: 1px solid #eceff3;
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.tool-card {
+  border: 1px solid #dbe2ea;
+  border-radius: 12px;
+  padding: 18px;
+  margin-bottom: 16px;
+}
+
+.tool-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.tool-name {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.parameter-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.section-title {
+  font-size: 20px;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #eef2ff;
+  color: #4338ca;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.status {
+  margin-top: 10px;
+  font-size: 13px;
+}
+
+.status.success {
+  color: #16a34a;
+}
+
+.status.error {
+  color: #dc2626;
+}
+
+pre {
+  background: #0f172a;
+  color: #e2e8f0;
+  padding: 12px;
+  border-radius: 10px;
+  overflow: auto;
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <div class="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-title">Agents</div>
+      <button class="btn btn-primary" onclick="openConfigModal()">
+        + Create agent
+      </button>
+    </div>
+
+    <div class="agent-list" id="agentList"></div>
+  </div>
+
+  <div class="main" id="mainArea">
+    <div class="empty-state">
+      Select an agent to start a conversation
+    </div>
+  </div>
+
+</div>
+
+<!-- CONFIG MODAL -->
+<div class="modal" id="configModal">
+  <div class="modal-content" style="width:700px;">
+
+    <div class="modal-header">
+      <div class="modal-title">Create Agent</div>
+      <button class="icon-btn" onclick="closeModal('configModal')">✕</button>
+    </div>
+
+    <div class="modal-body">
+
+      <div class="form-group">
+        <label>Neo4j URL</label>
+        <input id="cfgUrl" placeholder="neo4j+s://xxxx.databases.neo4j.io" />
+      </div>
+
+      <div class="form-group">
+        <label>Database Name</label>
+        <input id="cfgDatabase" placeholder="neo4j" />
+      </div>
+
+      <div class="form-group">
+        <label>User</label>
+        <input id="cfgUser" placeholder="neo4j" />
+      </div>
+
+      <div class="form-group">
+        <label>Password</label>
+        <input id="cfgPassword" type="password" />
+      </div>
+
+      <div class="form-group">
+        <label>OpenAI API Key</label>
+        <input id="cfgOpenAI" type="password" placeholder="sk-..." />
+      </div>
+
+      <div id="configStatus"></div>
+
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('configModal')">
+        Cancel
+      </button>
+
+      <button class="btn btn-primary" onclick="validateAndOpenAgentBuilder()">
+        Configure
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<!-- AGENT BUILDER -->
+<div class="modal" id="builderModal">
+  <div class="modal-content">
+
+    <div class="modal-header">
+      <div>
+        <div class="modal-title">Agent Builder</div>
+      </div>
+
+      <button class="icon-btn" onclick="closeModal('builderModal')">✕</button>
+    </div>
+
+    <div class="modal-body">
+
+      <div class="form-group">
+        <label>Name</label>
+        <input id="agentName" placeholder="Fraud Detector" />
+      </div>
+
+      <div class="form-group">
+        <label>Description</label>
+        <input id="agentDescription" placeholder="Helps identify fraud rings" />
+      </div>
+
+      <div class="form-group">
+        <label>Prompt instruction</label>
+        <textarea id="agentInstructions"></textarea>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+        <div class="section-title">Agent tools</div>
+
+        <button class="btn btn-secondary" onclick="addTool()">
+          + Add tool
+        </button>
+      </div>
+
+      <div id="toolsContainer"></div>
+
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('builderModal')">
+        Cancel
+      </button>
+
+      <button class="btn btn-primary" onclick="saveAgent()">
+        Create agent
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<script>
+
+const STORAGE_KEY = 'neo4j-agent-builder-data';
+
+let state = {
+  config: null,
+  agents: [],
+  selectedAgentId: null
+};
+
+let currentBuilderTools = [];
+
+function loadState() {
+  const raw = localStorage.getItem(STORAGE_KEY);
+
+  if (raw) {
+    state = JSON.parse(raw);
+  }
+}
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+loadState();
+renderAgents();
+
+function openModal(id) {
+  document.getElementById(id).classList.add('show');
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('show');
+}
+
+function openConfigModal() {
+  openModal('configModal');
+}
+
+function setConfigStatus(message, type='success') {
+  const div = document.getElementById('configStatus');
+  div.innerHTML = `<div class="status ${type}">${message}</div>`;
+}
+
+async function validateNeo4j(config) {
+
+  const driver = neo4j.driver(
+    config.url,
+    neo4j.auth.basic(config.user, config.password)
+  );
+
+  const session = driver.session({
+    database: config.database
+  });
+
+  try {
+    const result = await session.run('RETURN 1 AS value');
+
+    if (result.records[0].get('value').toNumber() !== 1) {
+      throw new Error('Neo4j validation failed');
+    }
+
+  } finally {
+    await session.close();
+    await driver.close();
+  }
+}
+
+async function validateOpenAI(apiKey) {
+
+  const response = await fetch('https://api.openai.com/v1/models', {
+    headers: {
+      'Authorization': `Bearer ${apiKey}`
+    }
+  });
+
+  if (!response.ok) {
+    throw new Error('OpenAI API key validation failed');
+  }
+}
+
+async function validateAndOpenAgentBuilder() {
+
+  const config = {
+    url: document.getElementById('cfgUrl').value,
+    database: document.getElementById('cfgDatabase').value,
+    user: document.getElementById('cfgUser').value,
+    password: document.getElementById('cfgPassword').value,
+    openai: document.getElementById('cfgOpenAI').value
+  };
+
+  try {
+
+    setConfigStatus('Validating Neo4j...', 'success');
+    await validateNeo4j(config);
+
+    setConfigStatus('Validating OpenAI key...', 'success');
+    await validateOpenAI(config.openai);
+
+    setConfigStatus('Configuration successful', 'success');
+
+    state.config = config;
+    saveState();
+
+    setTimeout(() => {
+      closeModal('configModal');
+      openBuilder();
+    }, 600);
+
+  } catch (err) {
+    console.error(err);
+    setConfigStatus(err.message, 'error');
+  }
+}
+
+function openBuilder(agent = null) {
+
+  currentBuilderTools = [];
+
+  document.getElementById('agentName').value = agent?.name || '';
+  document.getElementById('agentDescription').value = agent?.description || '';
+  document.getElementById('agentInstructions').value = agent?.instructions || '';
+
+  if (agent) {
+    currentBuilderTools = JSON.parse(JSON.stringify(agent.tools));
+  }
+
+  renderTools();
+  openModal('builderModal');
+}
+
+function addTool() {
+
+  currentBuilderTools.push({
+    name: '',
+    description: '',
+    parameters: [],
+    cypher: ''
+  });
+
+  renderTools();
+}
+
+function addParameter(toolIndex) {
+
+  currentBuilderTools[toolIndex].parameters.push({
+    name: '',
+    type: 'string',
+    description: ''
+  });
+
+  renderTools();
+}
+
+function removeParameter(toolIndex, paramIndex) {
+  currentBuilderTools[toolIndex].parameters.splice(paramIndex, 1);
+  renderTools();
+}
+
+function removeTool(index) {
+  currentBuilderTools.splice(index, 1);
+  renderTools();
+}
+
+function renderTools() {
+
+  const container = document.getElementById('toolsContainer');
+  container.innerHTML = '';
+
+  currentBuilderTools.forEach((tool, toolIndex) => {
+
+    const div = document.createElement('div');
+    div.className = 'tool-card';
+
+    div.innerHTML = `
+      <div class="tool-header">
+        <div class="tool-name">Tool ${toolIndex + 1}</div>
+
+        <button class="btn btn-danger" onclick="removeTool(${toolIndex})">
+          Delete
+        </button>
+      </div>
+
+      <div class="form-group">
+        <label>Name</label>
+        <input
+          value="${escapeHtml(tool.name)}"
+          onchange="currentBuilderTools[${toolIndex}].name=this.value"
+        />
+      </div>
+
+      <div class="form-group">
+        <label>Description</label>
+        <textarea
+          onchange="currentBuilderTools[${toolIndex}].description=this.value"
+        >${escapeHtml(tool.description)}</textarea>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <div class="badge">Parameters</div>
+
+        <button class="btn btn-secondary" onclick="addParameter(${toolIndex})">
+          + Add parameter
+        </button>
+      </div>
+
+      <div id="params-${toolIndex}"></div>
+
+      <div class="form-group">
+        <label>Cypher query</label>
+        <textarea
+          style="min-height:220px;font-family:monospace;"
+          onchange="currentBuilderTools[${toolIndex}].cypher=this.value"
+        >${escapeHtml(tool.cypher)}</textarea>
+      </div>
+    `;
+
+    container.appendChild(div);
+
+    const paramsContainer = div.querySelector(`#params-${toolIndex}`);
+
+    tool.parameters.forEach((param, paramIndex) => {
+
+      const row = document.createElement('div');
+      row.className = 'parameter-row';
+
+      row.innerHTML = `
+        <input
+          placeholder="Name"
+          value="${escapeHtml(param.name)}"
+          onchange="currentBuilderTools[${toolIndex}].parameters[${paramIndex}].name=this.value"
+        />
+
+        <select
+          onchange="currentBuilderTools[${toolIndex}].parameters[${paramIndex}].type=this.value"
+        >
+          <option value="string" ${param.type === 'string' ? 'selected' : ''}>string</option>
+          <option value="number" ${param.type === 'number' ? 'selected' : ''}>number</option>
+          <option value="boolean" ${param.type === 'boolean' ? 'selected' : ''}>boolean</option>
+        </select>
+
+        <button class="btn btn-danger" onclick="removeParameter(${toolIndex}, ${paramIndex})">
+          ✕
+        </button>
+      `;
+
+      paramsContainer.appendChild(row);
+    });
+  });
+}
+
+function buildOpenAITools(tools) {
+
+  return tools.map(tool => {
+
+    const properties = {};
+    const required = [];
+
+    tool.parameters.forEach(param => {
+
+      properties[param.name] = {
+        type: param.type,
+        description: param.description || param.name
+      };
+
+      required.push(param.name);
+    });
+
+    return {
+      type: 'function',
+      function: {
+        name: tool.name,
+        description: tool.description,
+        parameters: {
+          type: 'object',
+          properties,
+          required
+        }
+      }
+    };
+  });
+}
+
+async function createAssistant(agent) {
+
+  const response = await fetch('https://api.openai.com/v1/assistants', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${state.config.openai}`,
+      'OpenAI-Beta': 'assistants=v2'
+    },
+    body: JSON.stringify({
+      name: agent.name,
+      instructions: agent.instructions,
+      model: 'gpt-4.1-mini',
+      tools: buildOpenAITools(agent.tools)
+    })
+  });
+
+  if (!response.ok) {
+
+    const txt = await response.text();
+    throw new Error(txt);
+  }
+
+  return await response.json();
+}
+
+async function saveAgent() {
+
+  const agent = {
+    id: crypto.randomUUID(),
+    name: document.getElementById('agentName').value,
+    description: document.getElementById('agentDescription').value,
+    instructions: document.getElementById('agentInstructions').value,
+    tools: currentBuilderTools,
+    threadId: null
+  };
+
+  try {
+
+    const assistant = await createAssistant(agent);
+
+    agent.assistantId = assistant.id;
+
+    state.agents.push(agent);
+
+    saveState();
+    renderAgents();
+
+    closeModal('builderModal');
+
+  } catch (err) {
+    alert(err.message);
+    console.error(err);
+  }
+}
+
+function renderAgents() {
+
+  const container = document.getElementById('agentList');
+  container.innerHTML = '';
+
+  state.agents.forEach(agent => {
+
+    const div = document.createElement('div');
+    div.className = 'agent-card';
+
+    div.innerHTML = `
+      <div class="agent-left">
+
+        <div class="agent-icon">⌁</div>
+
+        <div>
+          <div class="agent-name">${escapeHtml(agent.name)}</div>
+          <div class="agent-description">${escapeHtml(agent.description)}</div>
+        </div>
+      </div>
+
+      <div class="agent-actions">
+        <button class="icon-btn">✎</button>
+      </div>
+    `;
+
+    div.onclick = () => openChat(agent.id);
+
+    div.querySelector('.icon-btn').onclick = (e) => {
+      e.stopPropagation();
+      openBuilder(agent);
+    };
+
+    container.appendChild(div);
+  });
+}
+
+async function openChat(agentId) {
+
+  state.selectedAgentId = agentId;
+
+  const agent = state.agents.find(a => a.id === agentId);
+
+  document.getElementById('mainArea').innerHTML = `
+
+    <div class="chat-container">
+
+      <div class="chat-header">
+        <div class="chat-title">${escapeHtml(agent.name)}</div>
+        <div class="chat-subtitle">${escapeHtml(agent.description)}</div>
+      </div>
+
+      <div class="messages" id="messages"></div>
+
+      <div class="chat-input">
+
+        <div class="input-row">
+
+          <textarea id="chatInput" placeholder="Ask anything"></textarea>
+
+          <button class="btn btn-primary" onclick="sendMessage()">
+            Send
+          </button>
+
+        </div>
+      </div>
+
+    </div>
+  `;
+
+  if (!agent.threadId) {
+
+    const thread = await createThread();
+    agent.threadId = thread.id;
+
+    saveState();
+  }
+}
+
+function appendMessage(role, content) {
+
+  const messages = document.getElementById('messages');
+
+  const div = document.createElement('div');
+  div.className = `message ${role}`;
+
+  div.innerHTML = `
+    <div class="bubble">${escapeHtml(content)}</div>
+  `;
+
+  messages.appendChild(div);
+  messages.scrollTop = messages.scrollHeight;
+}
+
+async function createThread() {
+
+  const response = await fetch('https://api.openai.com/v1/threads', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${state.config.openai}`,
+      'OpenAI-Beta': 'assistants=v2'
+    }
+  });
+
+  return await response.json();
+}
+
+async function sendMessage() {
+
+  const input = document.getElementById('chatInput');
+  const text = input.value.trim();
+
+  if (!text) {
+    return;
+  }
+
+  input.value = '';
+
+  appendMessage('user', text);
+
+  const agent = state.agents.find(a => a.id === state.selectedAgentId);
+
+  await addMessage(agent.threadId, text);
+
+  const run = await createRun(agent.threadId, agent.assistantId);
+
+  await processRun(agent, run.id);
+}
+
+async function addMessage(threadId, text) {
+
+  await fetch(`https://api.openai.com/v1/threads/${threadId}/messages`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${state.config.openai}`,
+      'OpenAI-Beta': 'assistants=v2'
+    },
+    body: JSON.stringify({
+      role: 'user',
+      content: text
+    })
+  });
+}
+
+async function createRun(threadId, assistantId) {
+
+  const response = await fetch(`https://api.openai.com/v1/threads/${threadId}/runs`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${state.config.openai}`,
+      'OpenAI-Beta': 'assistants=v2'
+    },
+    body: JSON.stringify({
+      assistant_id: assistantId
+    })
+  });
+
+  return await response.json();
+}
+
+async function processRun(agent, runId) {
+
+  while (true) {
+
+    const run = await getRun(agent.threadId, runId);
+
+    console.log(run);
+
+    if (run.status === 'completed') {
+
+      const messages = await getMessages(agent.threadId);
+
+      const assistantMessage = messages.data.find(m => m.role === 'assistant');
+
+      if (assistantMessage) {
+
+        const text = assistantMessage.content
+          .filter(c => c.type === 'text')
+          .map(c => c.text.value)
+          .join('\n');
+
+        appendMessage('assistant', text);
+      }
+
+      return;
+    }
+
+    if (run.status === 'requires_action') {
+
+      const toolOutputs = [];
+
+      for (const toolCall of run.required_action.submit_tool_outputs.tool_calls) {
+
+        const result = await executeToolCall(agent, toolCall);
+
+        toolOutputs.push({
+          tool_call_id: toolCall.id,
+          output: JSON.stringify(result)
+        });
+      }
+
+      await submitToolOutputs(agent.threadId, runId, toolOutputs);
+    }
+
+    if (run.status === 'failed') {
+      appendMessage('assistant', 'Run failed');
+      return;
+    }
+
+    await sleep(1200);
+  }
+}
+
+async function executeToolCall(agent, toolCall) {
+
+  const toolName = toolCall.function.name;
+
+  const args = JSON.parse(toolCall.function.arguments || '{}');
+
+  const tool = agent.tools.find(t => t.name === toolName);
+
+  if (!tool) {
+    throw new Error(`Tool not found: ${toolName}`);
+  }
+
+  const driver = neo4j.driver(
+    state.config.url,
+    neo4j.auth.basic(state.config.user, state.config.password)
+  );
+
+  const session = driver.session({
+    database: state.config.database
+  });
+
+  try {
+
+    const result = await session.run(tool.cypher, args);
+
+    return result.records.map(record => record.toObject());
+
+  } finally {
+    await session.close();
+    await driver.close();
+  }
+}
+
+async function getRun(threadId, runId) {
+
+  const response = await fetch(`https://api.openai.com/v1/threads/${threadId}/runs/${runId}`, {
+    headers: {
+      'Authorization': `Bearer ${state.config.openai}`,
+      'OpenAI-Beta': 'assistants=v2'
+    }
+  });
+
+  return await response.json();
+}
+
+async function submitToolOutputs(threadId, runId, toolOutputs) {
+
+  await fetch(`https://api.openai.com/v1/threads/${threadId}/runs/${runId}/submit_tool_outputs`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${state.config.openai}`,
+      'OpenAI-Beta': 'assistants=v2'
+    },
+    body: JSON.stringify({
+      tool_outputs: toolOutputs
+    })
+  });
+}
+
+async function getMessages(threadId) {
+
+  const response = await fetch(`https://api.openai.com/v1/threads/${threadId}/messages`, {
+    headers: {
+      'Authorization': `Bearer ${state.config.openai}`,
+      'OpenAI-Beta': 'assistants=v2'
+    }
+  });
+
+  return await response.json();
+}
+
+function sleep(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+function escapeHtml(str = '') {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+
+</script>
+
+</body>
+</html>
